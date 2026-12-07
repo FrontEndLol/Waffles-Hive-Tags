@@ -452,6 +452,36 @@ public class AprilTagDashboardOpMode extends OpMode implements AprilTagDashboard
     }
 
     /**
+     * The Driver Station config name a webcam was saved under, which is what the
+     * camera name box has to match. {@link WebcamName#getDeviceName()} is the USB
+     * manufacturer and product string ("Arducam Technology Co., Ltd. Arducam OV9281
+     * USB Camera") for every attached webcam, so it never equals the config name;
+     * comparing against it reported every correctly configured camera as missing.
+     * Null when the camera carries no config name.
+     */
+    static String configuredName(
+            com.qualcomm.robotcore.hardware.HardwareMap hardwareMap,
+            WebcamName webcam, String wanted) {
+        if (hardwareMap == null || webcam == null) {
+            return null;
+        }
+        try {
+            java.util.Set<String> names = hardwareMap.getNamesOf(webcam);
+            if (names != null && !names.isEmpty()) {
+                if (wanted != null && names.contains(wanted)) {
+                    return wanted;
+                }
+                java.util.List<String> sorted = new java.util.ArrayList<>(names);
+                java.util.Collections.sort(sorted);
+                return sorted.get(0);
+            }
+        } catch (Throwable ignored) {
+            // fall through: the camera is open either way, keep the looked-up name
+        }
+        return null;
+    }
+
+    /**
      * The webcam tag library with every field tag registered on its own.
      *
      * <p>
@@ -589,7 +619,7 @@ public class AprilTagDashboardOpMode extends OpMode implements AprilTagDashboard
         } else {
             WebcamName webcam = resolveWebcam(hardwareMap, config.cameraName);
             if (webcam != null) {
-                String used = webcam.getDeviceName();
+                String used = configuredName(hardwareMap, webcam, config.cameraName);
                 cameraUsedName = used == null || used.isEmpty() ? config.cameraName : used;
                 if (!cameraUsedName.equals(config.cameraName)) {
                     // Opened a different camera than configured. Say so loudly
